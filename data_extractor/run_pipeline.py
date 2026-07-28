@@ -2,6 +2,7 @@ import os
 import logging
 import pandas as pd
 from extractor import DataExtractor
+from validators import DataValidator
 from config import file_paths, VALIDATION_CONFIG
 
 logging.basicConfig(level=logging.INFO)
@@ -21,6 +22,9 @@ def run_pipeline(file_path, config):
             Rows        : {result.get('file_row_count')}
             Columns     : {result.get('file_col_list')}
             """)
+        
+        validator = DataValidator(result.get('data'))
+        validator.run_all_validations(config)
         
         logger.info("Pipeline completed successfully")
 
