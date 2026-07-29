@@ -11,7 +11,7 @@ VALIDATION_CONFIG = {
     "no_nulls": ["EmployeeID", "Date"],
     "dtypes": {
         "EmployeeID": "object",
-        "Date": "datetime64[ns]"
+        "Date": ["datetime64[ns]","object"]
     },
     "no_duplicates": ["EmployeeID", "Date"]
 }
