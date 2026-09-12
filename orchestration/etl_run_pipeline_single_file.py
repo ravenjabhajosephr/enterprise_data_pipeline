@@ -1,9 +1,12 @@
 import os
 import logging
 import pandas as pd
-from extractor import DataExtractor
-from validators import DataValidator
-from config import file_paths, VALIDATION_CONFIG
+from config.extraction_config import FILE_PATHS 
+from config.validation_config import VALIDATION_CONFIG
+from extraction.extractor import DataExtractor
+from validation.validators import DataValidator
+from transformation.transformer import DataTransformer
+
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -42,24 +45,32 @@ def run_pipeline(file_path, config):
     
     try:
         extractor = DataExtractor(file_path)
-        result = extractor.extract()
-        # print(result)
+        extractor_result = extractor.extract()
+        # print(extractor_result)
         logger.info(
             f"""
-            File Name   : {result.get('file_name')}
-            File Type   : {result.get('data_type')}
-            Rows        : {result.get('file_row_count')}
-            Columns     : {result.get('file_col_list')}
+            File Name   : {extractor_result.get('file_name')}
+            File Type   : {extractor_result.get('data_type')}
+            Rows        : {extractor_result.get('file_row_count')}
+            Columns     : {extractor_result.get('file_col_list')}
             """)
         # Skipping file validation for raw logs file
-        if result.get('data_type') == 'raw_logs':
+        if extractor_result.get('data_type') == 'raw_logs':
             raw_log_files.append(file_name)
-            logger.info(f"Skipping file validation for raw logs file: {file_path}")
+            logger.info(f"Skipping file validation and transformation for raw logs file: {file_path}")
+            return 
         else:
-            validator = DataValidator(result.get("data"))
-            validator.run_all_validations(config)
-            processed_files.append(file_name)
+            validator = DataValidator(extractor_result.get("data"))
+            validator_result = validator.validate(config)
         
+        if validator_result.empty: # Used Dataframe.empty attribute to check for df is empty (returns True, if empty. Else False)
+            raise ValueError(f"No/Invalid data from Validation layer")
+        else:
+            transformer = DataTransformer(validator_result)
+            transformer_result = transformer.transform()
+            processed_files.append(file_name)
+            logger.info(f"Transformer Dataframe size: {transformer_result.size}")
+            logger.info(f"\n{transformer_result.to_string()}")
         logger.info("Pipeline completed successfully")
 
     except ValueError as ve:
@@ -71,7 +82,8 @@ def run_pipeline(file_path, config):
         logger.error(f"Critical failure: {file_path} | {e}")
 
 if __name__ == "__main__":     
-    file_path = 'sample_data/attendance.json'
+    file_path = FILE_PATHS[2]
+    # print(file_path)
     config = VALIDATION_CONFIG
     run_pipeline(file_path, config)
     print_pipeline_summary()

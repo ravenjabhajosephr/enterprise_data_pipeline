@@ -75,7 +75,7 @@ class DataValidator:
     #     logger.info("Duplicate validation passed")
     #     return True
     
-    def run_all_validations(self, config):
+    def validate(self, config):
         if not config:
             raise ValueError("Validation configuration is missing")
 
@@ -95,5 +95,6 @@ class DataValidator:
         # if duplicate_columns:
         #     self._check_duplicates(duplicate_columns)
 
+        # logger.info(f"result datatype: {type(self.df)}")
         logger.info(f"Validation layer completed")
-        return True
+        return self.df
